@@ -1,0 +1,14 @@
+# dados e caches (gerados na execução)
+essay-br/
+cache/
+resultados.zip
+# python / jupyter
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+# latex
+relatorio/*.aux
+relatorio/*.log
+relatorio/*.out
+relatorio/*.toc
+relatorio/*.synctex.gz
