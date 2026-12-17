@@ -1,0 +1,8 @@
+Representação,Modelo,Dimensão,C ótimo,F1 macro (CV treino),Acurácia (teste),F1 macro (teste),QWK (teste)
+A: TF-IDF,Regressão Logística,87208,10,0.627 ± 0.023,0.615,0.617,0.598
+A: TF-IDF,SVM linear,87208,0.1,0.617 ± 0.018,0.621,0.62,0.593
+B: MiniLM,Regressão Logística,384,1,0.541 ± 0.017,0.548,0.551,0.467
+B: MiniLM,SVM linear,384,0.1,0.537 ± 0.016,0.545,0.545,0.463
+C: BERTimbau,Regressão Logística,768,0.01,0.620 ± 0.019,0.62,0.623,0.622
+C: BERTimbau,SVM linear,768,0.01,0.600 ± 0.024,0.597,0.598,0.581
+Baseline,Classe mais comum,0,-,-,0.361,0.177,0.0

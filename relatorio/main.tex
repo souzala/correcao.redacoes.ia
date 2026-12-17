@@ -1,0 +1,355 @@
+\documentclass[11pt,a4paper]{article}
+
+% ---------- Pacotes ----------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\IfFileExists{brazilian.ldf}{%
+  \usepackage[brazilian]{babel}%
+}{%
+  \usepackage[english]{babel}%
+  \addto\captionsenglish{\renewcommand{\figurename}{Figura}\renewcommand{\tablename}{Tabela}}%
+}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{setspace}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{enumitem}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{subcaption}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{titlesec}
+\usepackage{needspace}
+
+\setstretch{1.12}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlist{itemsep=2pt,topsep=2pt}
+\titleformat{\section}{\Large\bfseries\color{blue!40!black}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{blue!50!black}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{16pt}{6pt}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+
+% Campos a preencher (destacados em amarelo)
+\newcommand{\pend}[1]{\colorbox{yellow}{[PREENCHER: #1]}}
+
+\newcommand{\code}[1]{\texttt{#1}}
+
+\begin{document}
+
+% ================= CAPA =================
+\begin{titlepage}
+\centering
+{\bfseries\large UNIVERSIDADE FEDERAL DO RIO GRANDE DO NORTE}\\[4pt]
+Departamento de Engenharia de Computação e Automação (DCA)\\[4pt]
+Disciplina: Inteligência Artificial\\[4pt]
+Prof.\ Marcelo A.\ C.\ Fernandes
+
+\vspace{3.2cm}
+Projeto da Terceira Unidade --- Tema 1: Embeddings, Transformers e Fine-Tuning
+
+\vspace{1.6cm}
+{\bfseries\LARGE Correção automática de redações do ENEM: comparação entre TF-IDF e embeddings de modelos Transformer pré-treinados\par}
+
+\vspace{2.6cm}
+Autora: Larissa Soares de Souza --- matrícula: \pend{matrícula}
+
+\vfill
+Dezembro de 2026
+\end{titlepage}
+
+% ================= IDENTIFICAÇÃO E RESUMO =================
+\section*{Identificação, contribuições e links}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}p{4.1cm}X@{}}
+\toprule
+Item & \textbf{Informação}\\
+\midrule
+Integrante e contribuição & Larissa Soares de Souza, matrícula \pend{matrícula}. Grupo de um único integrante: responsável por todas as etapas (escolha do tema, implementação, experimentos, relatório e vídeo).\\
+Vídeo da apresentação & \pend{link do vídeo, com acesso aberto}\\
+Repositório de código & \pend{link do repositório no GitHub}\\
+Base de dados & Essay-BR (corpus estendido): \url{https://github.com/lplnufpi/essay-br} (licença MIT)\\
+Modelos pré-treinados & BERTimbau: \url{https://huggingface.co/neuralmind/bert-base-portuguese-cased}; MiniLM multilíngue: \url{https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2}\\
+Declaração de uso de IA & Uma ferramenta de IA generativa (Claude, da Anthropic) foi usada para auxiliar na estruturação do código, na explicação de conceitos e na redação de rascunhos deste relatório. O código foi executado pelo autor no Google Colab, os resultados apresentados são os gerados nessa execução e todo o conteúdo foi revisado e conferido pelo autor.\\
+\bottomrule
+\end{tabularx}
+\renewcommand{\arraystretch}{1}
+
+\section*{Resumo}
+Este trabalho investiga a classificação automática de redações do ENEM em três faixas de nota (Baixa, Média e Alta) a partir da base pública Essay-BR, com 6.564 redações após a limpeza. Foram comparadas três representações do texto: TF-IDF e embeddings extraídos de dois modelos Transformer pré-treinados e mantidos congelados (\emph{feature extraction}), o MiniLM multilíngue e o BERTimbau. Sobre cada representação foram treinados dois classificadores, Regressão Logística e SVM linear, com o hiperparâmetro $C$ escolhido por validação cruzada de cinco partes. A avaliação usou acurácia, F1 macro e kappa ponderado quadrático (QWK), além do custo de extração. No teste, o BERTimbau com Regressão Logística obteve o melhor F1 macro (0,623) e QWK (0,622), mas ficou praticamente empatado com o TF-IDF (0,617 a 0,620), que foi cerca de 45 vezes mais rápido de gerar. O MiniLM teve o pior desempenho (cerca de 0,55). Os erros concentraram-se entre classes vizinhas, e a análise por coeficientes e LIME indicou que o modelo usa sinais de estilo e de tema.
+
+\textbf{Palavras-chave:} avaliação automática de redações; embeddings; Transformers; BERTimbau; TF-IDF; \emph{feature extraction}.
+
+\newpage
+
+% ================= 1 INTRODUÇÃO =================
+\section{Introdução e objetivos}
+A correção de redações consome tempo dos professores e envolve certo grau de subjetividade. Em exames como o ENEM, cada texto é avaliado segundo cinco competências, e a nota final varia de 0 a 1000. A avaliação automática de redações busca apoiar esse processo prevendo a nota ou a faixa de nota a partir do texto escrito.
+
+Uma questão central nesse tipo de problema é como representar o texto para o computador. Abordagens clássicas, como o TF-IDF, contam palavras e são simples e rápidas. Abordagens mais recentes usam embeddings gerados por modelos Transformer pré-treinados em grandes corpora, que incorporam informação de contexto e de significado, porém com maior custo computacional. Não é óbvio, para uma base de redações em português, se esse custo adicional se traduz em melhor desempenho.
+
+\textbf{Problema.} Dado o texto de uma redação no formato do ENEM, prever sua faixa de nota (Baixa, Média ou Alta).
+
+\textbf{Objetivo geral.} Investigar e comparar representações vetoriais de texto, extraídas de modelos pré-treinados e de um método clássico, na classificação de redações.
+
+\textbf{Objetivos específicos:}
+\begin{itemize}
+  \item construir um pipeline reprodutível de classificação de redações sobre a base pública Essay-BR;
+  \item comparar três representações (TF-IDF, MiniLM multilíngue e BERTimbau) e dois classificadores (Regressão Logística e SVM linear), usando \emph{feature extraction} como estratégia de adaptação;
+  \item avaliar quantitativamente os resultados com acurácia, F1 macro e QWK, e medir o custo de extração de cada representação;
+  \item analisar os erros e interpretar o comportamento dos modelos com PCA, coeficientes da Regressão Logística e LIME.
+\end{itemize}
+
+O restante do relatório está organizado assim: a Seção~\ref{sec:fund} apresenta a fundamentação teórica; a Seção~\ref{sec:met}, os materiais e métodos; a Seção~\ref{sec:res}, os resultados; a Seção~\ref{sec:disc}, a discussão crítica e as limitações; e a Seção~\ref{sec:conc}, as conclusões e os trabalhos futuros.
+
+% ================= 2 FUNDAMENTAÇÃO =================
+\section{Fundamentação teórica}\label{sec:fund}
+
+\subsection{Aprendizado supervisionado e classificação}
+No aprendizado supervisionado, um algoritmo aprende uma função que relaciona entradas a saídas a partir de exemplos rotulados. Quando a saída é uma categoria, o problema é de classificação. Neste trabalho, cada entrada é uma redação e a saída é a faixa de nota. Para estimar o desempenho em dados novos, o conjunto é dividido em treino, usado para ajustar o modelo, e teste, reservado para a avaliação final. Essa separação evita medir apenas a memorização dos exemplos de treino (\emph{overfitting}).
+
+\subsection{Representação de texto com TF-IDF}
+Algoritmos de aprendizado de máquina operam sobre números, e por isso o texto precisa ser convertido em vetores. Uma representação clássica é o TF-IDF (\emph{term frequency -- inverse document frequency}), que pondera cada termo pela sua frequência no documento e pela sua raridade no corpus (SALTON; BUCKLEY, 1988). De forma simplificada,
+\begin{equation}
+  \text{tf-idf}(t,d) = \text{tf}(t,d) \times \text{idf}(t),
+\end{equation}
+em que $\text{idf}(t)$ cresce quando o termo aparece em poucos documentos. Termos muito comuns recebem peso baixo e termos mais específicos recebem peso alto. A representação resultante é esparsa e de alta dimensão, é fácil de interpretar, mas trata cada palavra (ou sequência de palavras, no caso de n-gramas) como símbolo independente e, por isso, não captura relações de significado entre termos diferentes, como sinônimos.
+
+\subsection{Embeddings e modelos Transformer}
+Um \emph{embedding} é um vetor denso de números reais que representa um texto em um espaço no qual textos semanticamente próximos tendem a ficar próximos. Os embeddings usados neste trabalho são produzidos por modelos baseados na arquitetura Transformer (VASWANI et al., 2017). O elemento central dessa arquitetura é o mecanismo de atenção, que calcula, para cada palavra, pesos sobre as demais palavras da sequência, permitindo que o significado de um termo seja influenciado pelo seu contexto. Em termos simplificados, a atenção é dada por
+\begin{equation}
+  \text{Atenção}(Q,K,V) = \text{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right)V,
+\end{equation}
+em que $Q$, $K$ e $V$ são projeções da entrada.
+
+O BERT (\emph{Bidirectional Encoder Representations from Transformers}) é um codificador Transformer pré-treinado em grandes volumes de texto sem rótulos, com a tarefa de prever palavras mascaradas, e que pode ser adaptado a diversas tarefas de processamento de linguagem natural (DEVLIN et al., 2019). O BERTimbau é um modelo BERT treinado especificamente em português do Brasil (SOUZA; NOGUEIRA; LOTUFO, 2020), e é utilizado neste trabalho como codificador em português. Como o BERT não foi projetado para gerar diretamente vetores de frases comparáveis, uma estratégia usual é calcular a média (\emph{mean pooling}) dos vetores de saída de todos os tokens do texto. Já o Sentence-BERT adapta o BERT para produzir embeddings de sentenças que podem ser comparados por similaridade (REIMERS; GUREVYCH, 2019). O modelo \code{paraphrase-multilingual-MiniLM-L12-v2}, também empregado aqui, é um codificador compacto da família MiniLM (WANG et al., 2020), cujos embeddings foram alinhados entre idiomas por destilação de conhecimento (REIMERS; GUREVYCH, 2020). Ele gera vetores de 384 dimensões e processa sequências curtas; por isso, as redações são divididas em blocos de 100 palavras, e o embedding final é a média dos vetores dos blocos.
+
+\subsection{Transferência de aprendizado e estratégias de adaptação}
+Modelos pré-treinados carregam conhecimento linguístico adquirido em grandes corpora, e reaproveitá-lo em outra tarefa é uma forma de transferência de aprendizado (PAN; YANG, 2010). Há três estratégias principais de adaptação. Na \textbf{extração de características} (\emph{feature extraction}), o modelo permanece congelado e seus vetores servem de entrada para um classificador simples treinado sobre eles; é a estratégia adotada neste trabalho, por seu baixo custo computacional. No \emph{fine-tuning}, todos os parâmetros do modelo são atualizados com os dados da tarefa, o que costuma melhorar o desempenho, mas exige mais dados, tempo e memória. Já o \textbf{LoRA} (\emph{Low-Rank Adaptation}) é uma variante eficiente de ajuste fino que treina apenas um pequeno conjunto de parâmetros adicionais, mantendo o restante congelado.
+
+\subsection{Classificadores}
+A \textbf{Regressão Logística} estima a probabilidade de cada classe por meio de uma função linear das características seguida da função softmax (no caso multiclasse), e atribui a amostra à classe de maior probabilidade. A \textbf{máquina de vetores de suporte (SVM)} linear busca o hiperplano que separa as classes com a maior margem possível (CORTES; VAPNIK, 1995). Em ambos, o hiperparâmetro $C$ controla a regularização: valores pequenos penalizam mais modelos complexos, tornando-os mais conservadores, e valores grandes permitem um ajuste mais fiel aos dados de treino. As implementações utilizadas são as da biblioteca scikit-learn (PEDREGOSA et al., 2011).
+
+\subsection{Validação cruzada e métricas de avaliação}
+Na validação cruzada de $k$ partes, o conjunto de treino é dividido em $k$ subconjuntos; o modelo é treinado com $k-1$ deles e avaliado no restante, repetindo-se o processo $k$ vezes. A média e o desvio-padrão dos resultados indicam o desempenho esperado e sua estabilidade, e permitem escolher hiperparâmetros sem usar o conjunto de teste. Neste trabalho, utilizou-se $k=5$. As métricas empregadas são:
+\begin{itemize}
+  \item \textbf{Acurácia:} proporção de previsões corretas. Pode ser enganosa quando as classes são desbalanceadas.
+  \item \textbf{F1 macro:} média, entre as classes, do F1 de cada uma, em que $F_1 = \dfrac{2PR}{P+R}$, sendo $P$ a precisão e $R$ a revocação. Atribui o mesmo peso a todas as classes.
+  \item \textbf{Kappa ponderado quadrático (QWK):} mede a concordância entre as classes previstas e as reais, corrigindo a concordância esperada ao acaso e penalizando mais os erros entre classes distantes (COHEN, 1968). É a métrica padrão em avaliação automática de redações. Seu cálculo é
+  \begin{equation}
+    \kappa = 1 - \frac{\sum_{i,j} w_{ij}\,O_{ij}}{\sum_{i,j} w_{ij}\,E_{ij}}, \qquad w_{ij} = \frac{(i-j)^2}{(k-1)^2},
+  \end{equation}
+  em que $O$ é a matriz observada, $E$ a esperada e $k$ o número de classes.
+  \item \textbf{Matriz de confusão:} tabela que relaciona classes reais e previstas, mostrando quais classes são confundidas.
+\end{itemize}
+Como referência mínima, utiliza-se um \emph{baseline} que sempre prevê a classe mais frequente.
+
+\subsection{Visualização e interpretabilidade}
+A \textbf{análise de componentes principais (PCA)} projeta vetores de alta dimensão em poucas dimensões que preservam a maior parte da variância, e é usada aqui para visualizar, em duas dimensões, se os embeddings separam as classes. O \textbf{LIME} (\emph{Local Interpretable Model-agnostic Explanations}) explica a previsão individual de qualquer classificador: ele gera variações do texto (removendo palavras), observa como a previsão muda e ajusta um modelo linear simples, ponderado pela proximidade ao texto original, cujos coeficientes indicam as palavras mais influentes (RIBEIRO; SINGH; GUESTRIN, 2016).
+
+\subsection{Avaliação automática de redações e a base Essay-BR}
+A avaliação automática de redações busca atribuir notas a textos dissertativos com base em características linguísticas e semânticas. A base Essay-BR reúne redações em português escritas por estudantes do ensino médio no formato do ENEM, com notas atribuídas por avaliadores segundo as cinco competências do exame, que somam de 0 a 1000 pontos (MARINHO; ANCHIÊTA; MOURA, 2022). A versão estendida utilizada neste trabalho contém 6.577 redações antes da limpeza descrita na Seção~\ref{sec:met}.
+
+% ================= 3 MATERIAIS E MÉTODOS =================
+\section{Materiais e métodos}\label{sec:met}
+
+\subsection{Visão geral do pipeline}
+O pipeline segue as etapas da Figura~\ref{fig:pipeline}. Os modelos pré-treinados permanecem congelados (\emph{feature extraction}), e apenas os classificadores são treinados.
+
+\begin{figure}[H]
+\centering
+\newcommand{\bx}[2]{\fcolorbox{blue!50!black}{blue!6}{\parbox[c][1.5cm][c]{#1}{\centering\footnotesize #2}}}
+\bx{2.0cm}{Redações (Essay-BR)}\,$\rightarrow$\,%
+\bx{2.2cm}{Limpeza e criação das 3 classes}\,$\rightarrow$\,%
+\bx{2.9cm}{Representação: A~TF-IDF, B~MiniLM ou C~BERTimbau}\,$\rightarrow$\,%
+\bx{2.0cm}{Classificador (RL ou SVM)}\,$\rightarrow$\,%
+\bx{1.6cm}{Avaliação}
+\caption{Diagrama do pipeline experimental.}\label{fig:pipeline}
+\end{figure}
+
+\subsection{Base de dados}
+Foi utilizado o corpus estendido da base Essay-BR (\url{https://github.com/lplnufpi/essay-br}, licença MIT), que contém 6.577 redações com texto, nota total e notas das cinco competências do ENEM (MARINHO; ANCHIÊTA; MOURA, 2022).
+
+\subsection{Pré-processamento e classes}
+Cada redação é fornecida como uma lista de parágrafos, que foram unidos em um único texto com espaços normalizados. Foram removidas redações com menos de 50 palavras e textos duplicados, o que eliminou 13 redações e resultou em 6.564 redações, com média de cerca de 290 palavras. A nota total foi convertida em três classes, com limites escolhidos para deixá-las com tamanhos parecidos: \textbf{Baixa} (até 560 pontos; 2.283 redações), \textbf{Média} (561 a 720; 2.369) e \textbf{Alta} (acima de 720; 1.912).
+
+\subsection{Divisão dos dados}
+Os dados foram divididos de forma estratificada em 80\% para treino (5.251 redações) e 20\% para teste (1.313), com semente 42. O conjunto de teste foi usado somente na avaliação final.
+
+\subsection{Representações}
+\begin{itemize}
+  \item \textbf{A: TF-IDF.} Unigramas e bigramas, frequência com escala sublinear, termos presentes em pelo menos 3 documentos e vocabulário limitado a 100.000 termos. O vetorizador é ajustado apenas com os dados de treino de cada partição, para evitar vazamento de informação.
+  \item \textbf{B: MiniLM multilíngue.} Modelo \texttt{sentence-transformers/\allowbreak paraphrase-\allowbreak multilingual-\allowbreak MiniLM-\allowbreak L12-v2} (384 dimensões). Cada redação é dividida em blocos de 100 palavras e o embedding final é a média dos embeddings dos blocos.
+  \item \textbf{C: BERTimbau.} Modelo \texttt{neuralmind/\allowbreak bert-\allowbreak base-\allowbreak portuguese-\allowbreak cased} (768 dimensões), com \emph{mean pooling} sobre os tokens e comprimento máximo de 512 tokens por redação.
+\end{itemize}
+Antes dos classificadores, os embeddings B e C são padronizados (média zero e desvio-padrão um).
+
+\subsection{Classificadores, ajuste e protocolo experimental}
+Foram usados a Regressão Logística (\code{max\_iter = 3000}) e o SVM linear (\code{LinearSVC}, \code{max\_iter = 10000}), ambos do scikit-learn, sobre cada representação. O hiperparâmetro $C$ foi escolhido na grade $\{0{,}01;\ 0{,}1;\ 1;\ 10\}$ por validação cruzada estratificada de 5 partes no conjunto de treino, maximizando o F1 macro. O melhor modelo de cada combinação foi reajustado com todo o treino e avaliado uma vez no teste. Foram reportados acurácia, F1 macro, QWK, a média $\pm$ desvio-padrão do F1 macro na validação cruzada e o tempo de extração de cada representação. Como referência, foi incluído um \emph{baseline} que sempre prevê a classe mais comum.
+
+\subsection{Interpretabilidade}
+Foram usados o PCA (duas componentes, sobre os embeddings padronizados do conjunto de teste), os coeficientes da Regressão Logística com TF-IDF para listar as 15 palavras mais associadas a cada classe, e o LIME (1.000 perturbações por exemplo) para explicar a previsão de uma redação classificada como Baixa e outra como Alta.
+
+\subsection{Ferramentas e infraestrutura}
+O código foi escrito em Python, em um notebook executado no Google Colab com GPU. As bibliotecas principais foram scikit-learn, sentence-transformers, LIME, pandas, matplotlib e seaborn. O código completo, com instruções de execução, está no repositório indicado na página de identificação.
+
+% ================= 4 RESULTADOS =================
+\Needspace{10\baselineskip}
+\section{Resultados experimentais}\label{sec:res}
+
+\subsection{Dados}
+A Figura~\ref{fig:dados} mostra a distribuição das notas e o tamanho das três classes após a limpeza.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figuras/fig_dados.png}
+\caption{Distribuição das notas (linhas tracejadas: limites das classes) e número de redações por classe.}\label{fig:dados}
+\end{figure}
+
+\subsection{Desempenho dos modelos}
+A Tabela~\ref{tab:res} resume os resultados. Todos os modelos superaram com folga o baseline, cujo F1 macro foi 0,177.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Resultados no conjunto de teste (acurácia, F1 macro e QWK) e média $\pm$ desvio-padrão do F1 macro na validação cruzada do treino. Em destaque, o melhor F1 macro no teste.}\label{tab:res}
+\begin{tabular}{llrrcccc}
+\toprule
+Representação & Modelo & Dim. & $C$ & F1 macro (CV) & Acurácia & F1 macro & QWK\\
+\midrule
+TF-IDF    & Regressão Logística & 87.208 & 10   & $0{,}627\pm0{,}023$ & 0,615 & 0,617 & 0,598\\
+TF-IDF    & SVM linear          & 87.208 & 0,1  & $0{,}617\pm0{,}018$ & 0,621 & 0,620 & 0,593\\
+MiniLM    & Regressão Logística & 384    & 1    & $0{,}541\pm0{,}017$ & 0,548 & 0,551 & 0,467\\
+MiniLM    & SVM linear          & 384    & 0,1  & $0{,}537\pm0{,}016$ & 0,545 & 0,545 & 0,463\\
+\rowcolor{green!12}
+\textbf{BERTimbau} & \textbf{Regressão Logística} & \textbf{768} & \textbf{0,01} & $\mathbf{0{,}620\pm0{,}019}$ & \textbf{0,620} & \textbf{0,623} & \textbf{0,622}\\
+BERTimbau & SVM linear          & 768    & 0,01 & $0{,}600\pm0{,}024$ & 0,597 & 0,598 & 0,581\\
+\midrule
+Baseline  & Classe mais comum   & ---    & ---  & ---                 & 0,361 & 0,177 & 0,000\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Entre as combinações testadas, a melhor em F1 macro e QWK foi BERTimbau com Regressão Logística (0,623 e 0,622). Os três melhores resultados em F1 macro (0,623, 0,620 e 0,617) diferem entre si em menos de 0,01, valor bem inferior ao desvio-padrão da validação cruzada (cerca de 0,02). Por isso, esses três casos devem ser considerados praticamente empatados (Figura~\ref{fig:f1}).
+
+Vale notar que, na validação cruzada do treino, a maior média de F1 macro foi a do TF-IDF com Regressão Logística (0,627, contra 0,620 do BERTimbau), também com diferença menor que o desvio-padrão. O ``melhor modelo'' usado na matriz de confusão e na análise de erros foi escolhido pelo F1 macro no teste e não pela validação cruzada, e por isso deve ser lido como o de maior desempenho no teste, e não como uma escolha feita antes de ver esses dados.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{figuras/fig_comparacao_f1.png}
+\caption{F1 macro no conjunto de teste por representação e modelo. A linha tracejada indica o baseline.}\label{fig:f1}
+\end{figure}
+
+\subsection{Custo computacional da extração}
+\begin{table}[H]
+\centering
+\caption{Tempo para gerar a representação de todas as redações, no Google Colab com GPU.}\label{tab:custo}
+\begin{tabular}{lc}
+\toprule
+Representação & Tempo de extração (s)\\
+\midrule
+TF-IDF    & 3,7\\
+MiniLM    & 72,9\\
+BERTimbau & 166,6\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Análise dos erros}
+A matriz de confusão do melhor modelo (Figura~\ref{fig:conf}, normalizada por linha) mostra que a classe Média é a mais difícil: apenas 51\% das redações Médias foram classificadas corretamente, contra 70\% das Baixas e 67\% das Altas. Os erros ocorrem principalmente entre classes vizinhas. Só 6\% das redações Baixas foram previstas como Altas e 5\% das Altas como Baixas, enquanto 25\% das Baixas foram previstas como Médias e 28\% das Altas também.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.4\textwidth]{figuras/fig_matriz_confusao.png}
+\caption{Matriz de confusão normalizada do melhor modelo (BERTimbau + Regressão Logística).}\label{fig:conf}
+\end{figure}
+
+\subsection{Visualização dos embeddings}
+Na projeção PCA (Figura~\ref{fig:pca}), os embeddings do MiniLM aparecem bastante misturados entre as três classes. Já os do BERTimbau mostram uma tendência gradual: as redações Altas concentram-se mais à esquerda e as Baixas mais à direita, com a classe Média no meio e muita sobreposição. Como duas dimensões preservam apenas parte da variância, a sobreposição não implica que as classes sejam inseparáveis em mais dimensões.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figuras/fig_pca_embeddings.png}
+\caption{Projeção PCA em duas dimensões dos embeddings do conjunto de teste (MiniLM e BERTimbau).}\label{fig:pca}
+\end{figure}
+
+\subsection{Interpretabilidade}
+Pelos coeficientes da Regressão Logística com TF-IDF, as palavras mais associadas às classes foram:
+\begin{itemize}
+  \item \textbf{Alta:} esporte, ademais, negacionismo, cancelamento, ``por meio'', ``dessa forma'', nesse, corpo.
+  \item \textbf{Média:} influenciadores, seguidores, DSTs, agrotóxicos, ``educação sexual'', cuidado.
+  \item \textbf{Baixa:} cinema, gravidez, vacinação, vacinas, jovens, adolescência, ``pra'', tem, vem.
+\end{itemize}
+O LIME aplicado a uma redação classificada como Alta destacou termos como estigma, análise, exclusão, Ministério, nesse e desse como favoráveis à classe. Na redação classificada como Baixa, a explicação mostrou principalmente termos (suprir, formação, para, cabe) com efeito contrário à classe, o que sugere uma decisão apertada. As duas redações são as primeiras do conjunto de teste que o modelo acertou em cada classe, e não foram escolhidas a dedo. Cada explicação refere-se a um único exemplo e depende de perturbações aleatórias, e por isso não deve ser generalizada (Figura~\ref{fig:lime}).
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.48\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{figuras/fig_lime_alta.png}
+  \caption{Redação classificada como Alta.}
+\end{subfigure}\hfill
+\begin{subfigure}{0.48\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{figuras/fig_lime_baixa.png}
+  \caption{Redação classificada como Baixa.}
+\end{subfigure}
+\caption{Explicações LIME. Barras verdes favorecem a classe e barras vermelhas contrariam a classe.}\label{fig:lime}
+\end{figure}
+
+% ================= 5 DISCUSSÃO =================
+\section{Discussão crítica e limitações}\label{sec:disc}
+\textbf{TF-IDF versus embeddings.} O resultado mais interessante é que o TF-IDF, uma técnica clássica de ponderação de termos, empatou com o melhor embedding. A vantagem do BERTimbau com Regressão Logística sobre o TF-IDF foi de 0,006 em F1 macro e de 0,024 no QWK, diferenças pequenas e sem teste estatístico. Em contrapartida, o TF-IDF foi cerca de 45 vezes mais rápido de gerar do que o BERTimbau (3,7~s contra 166,6~s). Para esta tarefa e com este protocolo, o custo extra dos Transformers não trouxe ganho claro de F1. O maior QWK do BERTimbau sugere, apenas como indicação, que seus erros tendem a ser menos graves.
+
+\textbf{Por que o MiniLM foi pior.} O MiniLM obteve cerca de 0,07 a menos de F1 macro do que as outras duas representações. Hipóteses plausíveis, que não foram testadas neste trabalho, são: (i) o modelo foi treinado para capturar similaridade semântica de frases curtas, e não qualidade de escrita ou estrutura argumentativa; (ii) a média dos vetores de blocos de 100 palavras descarta a ordem e a organização do texto; (iii) o vetor tem apenas 384 dimensões e o modelo não é especializado em português, ao contrário do BERTimbau.
+
+\textbf{Tema versus qualidade.} As palavras mais associadas a cada classe misturam dois tipos de sinal. Conectivos e expressões argumentativas (ademais, ``por meio'', ``dessa forma'') indicam sinais de estilo associados a notas altas, e marcas informais (``pra'', tem, vem) aparecem na classe Baixa. Porém, muitas palavras são de \textbf{tema} (cinema, esporte, vacinação, influenciadores). Como as redações foram sorteadas aleatoriamente, propostas de redação iguais aparecem no treino e no teste. Se redações sobre um mesmo tema tiveram notas parecidas na base, o modelo pode estar aprendendo parte da nota pelo assunto, e não pela qualidade do texto, o que pode inflar o desempenho.
+
+\textbf{Limitações.}
+\begin{itemize}
+  \item O conjunto de teste foi sorteado uma única vez, sem separar por tema, e não foi aplicado teste estatístico às diferenças entre modelos.
+  \item O modelo exibido na matriz de confusão foi escolhido pelo desempenho no teste, o que pode ser levemente otimista; o ideal seria escolhê-lo pela validação cruzada e reservar o teste apenas para a avaliação final.
+  \item O melhor $C$ ficou na borda da grade de busca em alguns casos (0,01 no BERTimbau, o menor valor testado, e 10 na Regressão Logística com TF-IDF, o maior). Uma grade maior poderia alterar levemente os resultados.
+  \item Os modelos pré-treinados foram usados congelados (\emph{feature extraction}), sem \emph{fine-tuning}, o que pode limitar o desempenho.
+  \item O BERTimbau lê no máximo 512 tokens por redação; textos mais longos são truncados.
+  \item As notas têm subjetividade humana, e a divisão em três faixas simplifica o problema original, que tem nota de 0 a 1000.
+  \item Os tempos de extração dependem do hardware utilizado.
+\end{itemize}
+
+% ================= 6 CONCLUSÕES =================
+\section{Conclusões e trabalhos futuros}\label{sec:conc}
+Foi comparado o uso de TF-IDF e de embeddings de dois modelos pré-treinados (MiniLM multilíngue e BERTimbau), com Regressão Logística e SVM linear, para classificar redações do ENEM em três faixas de nota. Todas as combinações superaram o baseline (F1 macro de 0,177). No teste, o BERTimbau com Regressão Logística obteve o melhor F1 macro (0,623) e QWK (0,622), mas ficou praticamente empatado com o TF-IDF (0,617 e 0,620), que é muito mais barato. O MiniLM teve o pior desempenho (cerca de 0,55). Os erros ocorrem principalmente entre classes vizinhas, e a análise das palavras indica que o modelo usa tanto sinais de estilo quanto de tema.
+
+Como trabalhos futuros, propõe-se: (i) fazer \emph{fine-tuning} do BERTimbau; (ii) separar treino e teste por tema da redação, para medir a generalização a assuntos novos; (iii) prever a nota exata (regressão) ou cada competência do ENEM; (iv) tratar redações longas com blocos de 512 tokens; (v) repetir os experimentos com várias sementes e aplicar testes estatísticos.
+
+% ================= REFERÊNCIAS =================
+\section*{Referências}
+\begingroup
+\small
+\setlength{\parskip}{3pt}
+\begin{description}[leftmargin=0pt,labelindent=0pt,labelwidth=0pt,itemsep=3pt,font=\normalfont]
+\item COHEN, J. Weighted kappa: nominal scale agreement with provision for scaled disagreement or partial credit. \emph{Psychological Bulletin}, v. 70, n. 4, p. 213--220, 1968.
+\item CORTES, C.; VAPNIK, V. Support-vector networks. \emph{Machine Learning}, v. 20, p. 273--297, 1995.
+\item DEVLIN, J.; CHANG, M.-W.; LEE, K.; TOUTANOVA, K. BERT: pre-training of deep bidirectional transformers for language understanding. In: \emph{NAACL-HLT}, 2019.
+\item MARINHO, J. C.; ANCHIÊTA, R. T.; MOURA, R. S. Essay-BR: a Brazilian corpus to automatic essay scoring task. \emph{Journal of Information and Data Management}, 2022. Disponível em: \url{https://github.com/lplnufpi/essay-br}.
+\item PAN, S. J.; YANG, Q. A survey on transfer learning. \emph{IEEE Transactions on Knowledge and Data Engineering}, v. 22, n. 10, p. 1345--1359, 2010.
+\item PEDREGOSA, F. et al. Scikit-learn: machine learning in Python. \emph{Journal of Machine Learning Research}, v. 12, p. 2825--2830, 2011.
+\item REIMERS, N.; GUREVYCH, I. Sentence-BERT: sentence embeddings using Siamese BERT-networks. In: \emph{EMNLP-IJCNLP}, 2019.
+\item REIMERS, N.; GUREVYCH, I. Making monolingual sentence embeddings multilingual using knowledge distillation. In: \emph{EMNLP}, 2020.
+\item RIBEIRO, M. T.; SINGH, S.; GUESTRIN, C. ``Why should I trust you?'': explaining the predictions of any classifier. In: \emph{KDD}, 2016.
+\item SALTON, G.; BUCKLEY, C. Term-weighting approaches in automatic text retrieval. \emph{Information Processing \& Management}, v. 24, n. 5, p. 513--523, 1988.
+\item SOUZA, F.; NOGUEIRA, R.; LOTUFO, R. BERTimbau: pretrained BERT models for Brazilian Portuguese. In: \emph{BRACIS}, 2020.
+\item VASWANI, A. et al. Attention is all you need. In: \emph{NeurIPS}, 2017.
+\item WANG, W. et al. MiniLM: deep self-attention distillation for task-agnostic compression of pre-trained transformers. In: \emph{NeurIPS}, 2020.
+\end{description}
+\endgroup
+
+\end{document}
