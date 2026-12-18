@@ -56,8 +56,7 @@ requirements.txt                              dependências
 
 ### Opção 1: Google Colab (recomendada, usa GPU)
 
-1. Abra o notebook no Colab: `notebooks/Projeto_IA_Unidade3_EssayBR.ipynb`
-   (ou use o link `https://colab.research.google.com/github/SEU_USUARIO/NOME_DO_REPO/blob/main/notebooks/Projeto_IA_Unidade3_EssayBR.ipynb`).
+1. Abra o notebook no Colab: `notebooks/Projeto_IA_Unidade3_EssayBR.ipynb`.
 2. *Ambiente de execução → Alterar o tipo de ambiente de execução → T4 GPU*.
 3. *Ambiente de execução → Executar tudo*. O notebook instala as dependências, baixa a base Essay-BR, gera os embeddings,
    treina os modelos e salva tabelas e figuras na pasta `resultados/` (e um `resultados.zip` na última célula).
@@ -68,7 +67,7 @@ Sem GPU, o notebook pula o BERTimbau automaticamente (`USAR_BERTIMBAU`).
 
 ```bash
 git clone https://github.com/SEU_USUARIO/NOME_DO_REPO.git
-cd NOME_DO_REPO
+cd correcao.redacoes.ia
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 jupyter notebook notebooks/Projeto_IA_Unidade3_EssayBR.ipynb
@@ -80,23 +79,15 @@ As células com `!pip` e `!git clone` funcionam no Colab e no Jupyter. Para repr
 python scripts/reproduzir_tfidf.py
 ```
 
-Os valores esperados são os da tabela acima (linhas TF-IDF: F1 macro 0,617 e 0,620).
-
 ### Reprodutibilidade
 
 Semente 42 em todas as divisões e validações. Os tempos de extração dependem do hardware, e os embeddings podem variar
 levemente entre versões de bibliotecas e GPUs.
 
-## Compilar o relatório
-
-Envie a pasta `relatorio/` para o Overleaf (ou rode `pdflatex main.tex` duas vezes). Os campos amarelos `[PREENCHER: ...]` devem ser
-completados antes da entrega.
 
 ## Declaração de uso de IA
 
-Uma ferramenta de IA generativa (Claude, da Anthropic) foi usada para auxiliar na estruturação do código, na explicação de conceitos e
-na redação de rascunhos do relatório. O código foi executado pela autora no Google Colab, e os resultados apresentados são os gerados
-nessa execução.
+Foi utilizada a ferramenta de IA generativa, Claude, da Anthropic, para auxiliar na estruturação do código e tas etapas a serem realizadas, na explicação de conceitos para entendimento do tema e na melhoria da redação deste relatório. O código foi executado pela autora no Google Colab, os resultados apresentados são os gerados nessa execução e todo o conteúdo foi revisado e conferido pelo autora.
 
 ## Licença
 
