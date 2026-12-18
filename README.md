@@ -16,8 +16,8 @@ Essay-BR → (TF-IDF | MiniLM | BERTimbau) → vetores → (Reg. Logística | SV
 
 | Item | Link |
 |---|---|
-| Vídeo da apresentação (4 a 5 min) | **PREENCHER** |
-| Relatório (PDF) | **PREENCHER** (enviado pelo SIGAA) |
+| Vídeo da apresentação (4 a 5 min) | https://www.youtube.com/watch?v=aPS-llLkbX8 |
+| Relatório (PDF) | (enviado pelo SIGAA) |
 | Base de dados (Essay-BR, licença MIT) | https://github.com/lplnufpi/essay-br |
 | BERTimbau | https://huggingface.co/neuralmind/bert-base-portuguese-cased |
 | MiniLM multilíngue | https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 |
