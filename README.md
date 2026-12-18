@@ -54,19 +54,10 @@ requirements.txt                              dependências
 
 ## Como executar
 
-### Opção 1: Google Colab (recomendada, usa GPU)
-
-1. Abra o notebook no Colab: `notebooks/Projeto_IA_Unidade3_EssayBR.ipynb`.
-2. *Ambiente de execução → Alterar o tipo de ambiente de execução → T4 GPU*.
-3. *Ambiente de execução → Executar tudo*. O notebook instala as dependências, baixa a base Essay-BR, gera os embeddings,
-   treina os modelos e salva tabelas e figuras na pasta `resultados/` (e um `resultados.zip` na última célula).
-
-Sem GPU, o notebook pula o BERTimbau automaticamente (`USAR_BERTIMBAU`).
-
-### Opção 2: máquina local
+### Máquina local
 
 ```bash
-git clone https://github.com/SEU_USUARIO/NOME_DO_REPO.git
+git clone https://github.com/souzala/correcao.redacoes.ia.git
 cd correcao.redacoes.ia
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
