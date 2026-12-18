@@ -17,7 +17,7 @@ Essay-BR → (TF-IDF | MiniLM | BERTimbau) → vetores → (Reg. Logística | SV
 | Item | Link |
 |---|---|
 | Vídeo da apresentação (4 a 5 min) | https://www.youtube.com/watch?v=aPS-llLkbX8 |
-| Relatório (PDF) | (enviado pelo SIGAA) |
+| Relatório (PDF) | https://github.com/souzala/correcao.redacoes.ia/blob/main/redacoes%20enem.pdf |
 | Base de dados (Essay-BR, licença MIT) | https://github.com/lplnufpi/essay-br |
 | BERTimbau | https://huggingface.co/neuralmind/bert-base-portuguese-cased |
 | MiniLM multilíngue | https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 |
@@ -43,12 +43,9 @@ Detalhes, limitações e interpretabilidade (PCA, coeficientes, LIME) estão no 
 ## Estrutura do repositório
 
 ```
-notebooks/Projeto_IA_Unidade3_EssayBR.ipynb   notebook completo (Colab), gera tudo em resultados/
+notebooks/Projeto_IA_Unidade3_EssayBR(1).ipynb   notebook completo (Colab), gera tudo em resultados/
 scripts/reproduzir_tfidf.py                   reprodução das linhas TF-IDF sem GPU (~3 min)
 resultados/                                   tabelas (.csv) e figuras (.png) geradas pelo notebook
-relatorio/                                    fonte LaTeX do relatório (main.tex) e figuras
-docs/CHECKLIST_ENUNCIADO.md                   requisitos do enunciado × onde cada um foi atendido
-docs/roteiro_video.md                         roteiro para o vídeo de 4 a 5 minutos
 requirements.txt                              dependências
 ```
 
