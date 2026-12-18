@@ -36,7 +36,7 @@ Essay-BR → (TF-IDF | MiniLM | BERTimbau) → vetores → (Reg. Logística | SV
 
 Custo para gerar a representação (Colab com GPU): TF-IDF 3,7 s · MiniLM 72,9 s · BERTimbau 166,6 s.
 
-**Leitura:** o BERTimbau + Regressão Logística teve o maior F1 macro e QWK no teste, mas ficou praticamente empatado com o TF-IDF
+**Explicação:** o BERTimbau + Regressão Logística teve o maior F1 macro e QWK no teste, mas ficou praticamente empatado com o TF-IDF
 (diferença menor que o desvio-padrão da validação cruzada), que é cerca de 45× mais rápido. O MiniLM teve o pior desempenho.
 Detalhes, limitações e interpretabilidade (PCA, coeficientes, LIME) estão no relatório.
 
